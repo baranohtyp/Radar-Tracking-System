@@ -1,0 +1,12 @@
+# Arduino
+*.hex
+*.elf
+*.lst
+
+# Processing
+/out/
+/applet/
+
+# OS
+Thumbs.db
+.DS_Store
