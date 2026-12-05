@@ -17,7 +17,7 @@ void setup() {
   smooth();
   myPort = new Serial(this, "COM9", 9600); // Serial portu ve hızını belirtin
   myPort.bufferUntil('.'); // '.' karakterine kadar gelen veriyi al
-  orcFont = loadFont("ArialMT-48.vlw");
+  orcFont = createFont("Arial", 48); // system font: no .vlw file needed in a data/ folder
 }
 
 void draw() {
@@ -35,10 +35,12 @@ void draw() {
 }
 
 void serialEvent(Serial myPort) {
-  data = myPort.readStringUntil('.'); 
+  data = myPort.readStringUntil('.');
+  if (data == null) return; // incomplete message
   data = data.substring(0, data.length()-1);
-  
+
   index1 = data.indexOf(",");
+  if (index1 == -1) return; // corrupted message (e.g. connected mid-transmission)
   angle = data.substring(0, index1);
   distance = data.substring(index1+1, data.length());
   
@@ -53,10 +55,11 @@ void drawRadar() {
   strokeWeight(2);
   stroke(98, 245, 31);
   
+  // Rings every 100 cm on a linear scale: 400 cm = 900 px radius
   arc(0, 0, 1800, 1800, PI, TWO_PI);
-  arc(0, 0, 1400, 1400, PI, TWO_PI);
-  arc(0, 0, 1000, 1000, PI, TWO_PI);
-  arc(0, 0, 600, 600, PI, TWO_PI);
+  arc(0, 0, 1350, 1350, PI, TWO_PI);
+  arc(0, 0, 900, 900, PI, TWO_PI);
+  arc(0, 0, 450, 450, PI, TWO_PI);
   
   line(-960, 0, 960, 0);
   line(0, 0, -960*cos(radians(30)), -960*sin(radians(30)));
@@ -68,15 +71,20 @@ void drawRadar() {
   popMatrix();
 }
 
+// 0 means no echo (sensor timeout); HC-SR04 is reliable up to about 400 cm
+boolean inRange() {
+  return iDistance > 0 && iDistance < 400;
+}
+
 void drawObject() {
   pushMatrix();
   translate(960, 1000);
   strokeWeight(9);
   stroke(255, 10, 10); 
   
-  pixsDistance = iDistance * 5.625; // cm to pixels, 400 cm to pixels
+  pixsDistance = iDistance * 2.25; // cm to pixels: 400 cm -> 900 px (outer ring)
   
-  if (iDistance < 400) {
+  if (inRange()) {
     line(pixsDistance*cos(radians(iAngle)), -pixsDistance*sin(radians(iAngle)), 950*cos(radians(iAngle)), -950*sin(radians(iAngle)));
   }
   popMatrix();
@@ -94,10 +102,10 @@ void drawLine() {
 
 void drawText() { 
   pushMatrix();
-  if (iDistance > 400) {
-    noObject = "Out of Range";
-  } else {
+  if (inRange()) {
     noObject = "In Range";
+  } else {
+    noObject = "Out of Range";
   }
   
   fill(0, 0, 0);
@@ -105,15 +113,15 @@ void drawText() {
   rect(0, 1010, width, 1080);
   fill(98, 245, 31);
   textSize(25);
-  text("100cm", 1180, 990);
-  text("200cm", 1380, 990);
-  text("300cm", 1580, 990);
+  text("100cm", 1105, 990);
+  text("200cm", 1330, 990);
+  text("300cm", 1555, 990);
   text("400cm", 1780, 990);
   textSize(40);
   text("Object: " + noObject, 240, 1050);
   text("Angle: " + iAngle + "°", 1050, 1050);
   text("Distance: ", 1380, 1050);
-  if (iDistance < 400) {
+  if (inRange()) {
     text("        " + iDistance + "cm", 1500, 1050);
   }
   textSize(25);

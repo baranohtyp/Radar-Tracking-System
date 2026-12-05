@@ -1,4 +1,4 @@
-#include <Servo.h>. 
+#include <Servo.h>
 
 const int trigPin = 4;
 const int echoPin = 3;
@@ -57,7 +57,9 @@ int calculateDistance(){
   digitalWrite(trigPin, HIGH); 
   delayMicroseconds(10);
   digitalWrite(trigPin, LOW);
-  duration = pulseIn(echoPin, HIGH); 
+  // 25 ms timeout (~4 m). Without it pulseIn waits up to 1 s when there is no echo and the sweep stalls.
+  // No echo returns 0, which the UI shows as "Out of Range".
+  duration = pulseIn(echoPin, HIGH, 25000);
   distance= duration*0.034/2;
   return distance;
 
